@@ -70,7 +70,17 @@ print(len(mons),len(sk),len(ls),dict(D.unk),[c for c in mons if JP.search(c[1])]
 
 c=collections.Counter(t for r in sk.values() for t in r[4]); print(c)
 clean=lambda t:re.sub(r'\|[^|]*\|','',re.sub(r'\^[0-9a-z]+\^|\^p','',t)).replace('\n','')
-dump('jp.json',[[i,clean(S[i]['description']),S[i]['name']] for i in list(sk)+list(ls) if S[i]['description']])
+def stages(i,d=0):
+    k=S[i]; p=[q for q in k['params'] if isinstance(q,int) and 0<q<len(S)]
+    if d>4: return []
+    if k['type'] in(232,233,118):
+        o=[]
+        for n,q in enumerate(p):
+            c=S[q]; cd=c['initialCooldown']-max(0,c['maxLevel']-1) if c['initialCooldown'] else 0
+            if c['description']: o.append([f'結果{n+1}' if k['type']==118 else f'{n+1}段階目'+(f'（{cd}ターン）' if cd>0 else ''),clean(c['description'])])
+        return o
+    return [x for q in p for x in stages(q,d+1)] if k['type']==116 else []
+dump('jp.json',[[i,clean(S[i]['description']),S[i]['name']]+([z] if (z:=stages(i)) else []) for i in list(sk)+list(ls) if S[i]['description']])
 none=[r for r in sk.values() if not r[4]]; print('skills with no searchable effect:',len(none),none[:3]); print('skill names in English',sum(not JP.search(r[5]) for r in sk.values()))
 import random; random.seed(3)
 for r in random.sample(list(sk.values()),5): print(r)

@@ -34,8 +34,8 @@ function matcher(){
     return[...B].sort((a,b)=>a[1][0]-b[1][0]).slice(0,8).map(([k,[v,p]])=>({id:ids[k],s:+v.toFixed(3),p}))};
   // whole picture: find the team, then name every icon in it
   const good=r=>r.length&&(r[0].s<.17||r[0].s<.24&&(!r[1]||r[1].s-r[0].s>.05)),md=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
-  const team=(B,from,tell)=>{for(let b=from;b<B.length;b++){const o=B[b],rows=[o.top,o.bot].map(r=>r&&r.slice(0,6).map(q=>({q,r:null}))),all=rows.filter(Boolean).flat();let n=0;for(const c of all){c.r=find(c.q.x,c.q.y,c.q.z,1);tell(++n,all.length)}
-      const ok=all.filter(c=>good(c.r));if(ok.length<Math.max(2,all.length*.3))continue;
+  const team=(B,from,tell)=>{const memo=new Map();for(let b=from;b<B.length;b++){const o=B[b],rows=[o.top,o.bot].map(r=>r&&r.slice(0,6).map(q=>({q,r:null}))),all=rows.filter(Boolean).flat();let n=0;const ask=c=>{if(c.r)return;const z=c.q.z,k=[c.q.x/z/.06|0,c.q.y/z/.06|0,Math.log(z)/.05|0]+'';if(!memo.has(k))memo.set(k,find(c.q.x,c.q.y,z,1));c.r=memo.get(k);tell(++n,all.length)},tr=[rows[1][1],rows[0]?.[1],rows[1][3],rows[0]?.[3],rows[1][2],rows[0]?.[2]].filter(Boolean);for(const c of tr)ask(c);if(!tr.some(c=>good(c.r)))continue;for(const c of all)ask(c);
+      const ok=all.filter(c=>good(c.r));if(ok.length<Math.max(2,all.length*.3))continue;if(rows[0]&&!rows[0].some(c=>good(c.r))&&rows[1].filter(c=>good(c.r)).length>=2)rows[0]=null;else if(rows[0]&&!rows[1].some(c=>good(c.r))){rows[1]=rows[0];rows[0]=null}
       // the certain icons show how far the outlines were off: move every box by that much
       const off=rows.map(r=>{const g=r?.filter(c=>good(c.r))||[],u=g.length>1?g:ok;return[0,1,2].map(i=>md(u.map(c=>i<2?(c.r[0].p[i]-c.q[i?'y':'x'])/c.q.z:c.r[0].p[2]/c.q.z)))}),fix=(q,i)=>({x:q.x+off[i][0]*q.z,y:q.y+off[i][1]*q.z,z:q.z*off[i][2]});
       const again=c=>{const f=c.q=fix(c.q,c.i),r=find(f.x,f.y,f.z,2);if(!c.r?.length||r[0]&&r[0].s<=c.r[0].s+.01)c.r=r};
@@ -46,6 +46,10 @@ function matcher(){
       if(!rows[0]&&rows[1].length===4){const S=rows[1],h=o.p,c0=S[0].q,cx=q=>q.x+q.z/2,cy=q=>q.y+q.z/2,Y=md(S.map(c=>cy(c.q))),Z=md(S.map(c=>c.q.z)),at=(x,y,z)=>{const q={x:x-z/2,y:y-z/2,z};let r=find(q.x,q.y,q.z,1);if(!good(r)){const f=find(q.x,q.y,q.z);if(f[0]&&(!r[0]||f[0].s<r[0].s))r=f}return{q,r}},l=at(cx(c0)-1.375*h,Y,Z);
         if(good(l.r)){const m=[l,...S],f=at(cx(S[3].q)+.165*h,Y-1.135*h,.66*h),w=m.map(c=>{const a=at(cx(c.q),Y+.44*h,.485*h);return good(a.r)&&(!a.r[1]||a.r[1].s-a.r[0].s>.05)?a:null});return{b,game:1,top:w.some(Boolean)?w:null,bot:[...m,good(f.r)?f:null]}}}
       while(rows[1].length<6){const L=add(-1),K=add(1),l=val(L),k=val(K);if(Math.min(l,k)>.24)break;const w=l<k?L:K;rows.forEach((r,i)=>{if(r)l<k?r.unshift(w[i]||{q:{...r[0].q,x:r[0].q.x-o.p},r:[]}):r.push(w[i]||{q:{...r[r.length-1].q,x:r[r.length-1].q.x+o.p},r:[]})})}
+      // no second row was outlined: try the places where people put the small assist icons
+      if(!rows[0]){const L=rows[1],z=md(L.map(c=>c.q.z)),pos=[[.47,.53],[.45,.5],[.8,.6],[-.8,.6],[.9,.62],[-.9,.62],[1.03,1],[-1.03,1],[1.35,1],[-1.35,1],[1.6,1],[-1.6,1],[1.15,.8],[-1.15,.8]],cs=[0,L.length>>1,L.length-1],at=(c,[dy,s],m)=>{const e={x:c.q.x+z/2-z*s/2,y:c.q.y+z/2+dy*z-z*s/2,z:z*s};return e.y<-.1*e.z||e.y+e.z>IH+.1*e.z?null:{q:e,r:find(e.x,e.y,e.z,m)}};let best=null;
+        for(const p of pos){let n=0,t=0;for(const i of cs){const a=at(L[i],p,1);if(a&&good(a.r)&&a.r[0].s<.2&&(!a.r[1]||a.r[1].s-a.r[0].s>.03)){n++;t+=a.r[0].s}}if(n>=2&&(!best||n>best.n||n===best.n&&t/n<best.t))best={n,t:t/n,p};if(best?.n===3&&best.t<.12)break}
+        if(best){const w=L.map(c=>{const a=at(c,best.p,1);return a&&good(a.r)?a:a?{q:a.q,r:a.r[0]&&a.r[0].s<.24?a.r:[]}:null});if(w.filter(c=>c&&c.r.length).length>=2)rows[0]=w}}
       return{b,top:rows[0],bot:rows[1]}}return null};
   return{load,pic,find,team}
 }

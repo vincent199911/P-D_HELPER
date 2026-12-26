@@ -48,6 +48,11 @@ for k in fresh:
         I.append(i); B+=fp(c).tobytes()
     if I: rows[n]=[I,base64.b64encode(B).decode(),[hub.get(i,0) for i in I]]
 open(W+'/site/prints.json','w').write('[\n'+',\n'.join(json.dumps(rows[n],separators=(',',':')) for n in sorted(rows))+'\n]\n')
+# when each monster first appeared: a list made from the project's history, plus what this app has noticed since
+seen=json.load(open(T+'/added_base.json')); new=dict(old.get('added',{})); known=set(json.load(open(T+'/known_base.json')))
+for i in ids:
+    if i not in known and str(i) not in seen and str(i) not in new: new[str(i)]=day
+json.dump({**seen,**new},open(W+'/site/added.json','w'),separators=(',',':'))
 # 4. checks: anything odd stops here, and the app that is already online stays
 L=lambda f:json.load(open(f'{W}/site/{f}')); S={x[0]:x for x in L('skills.json')}; J={x[0] for x in L('jp.json')}; P=sum(len(r[0]) for r in L('prints.json'))
 bad=[]; n=len(mons)
@@ -60,8 +65,8 @@ if not any('damage' in l for l in S.get(next((m[15] for m in mons if m[0]==13234
 if bad: sys.exit('Stopped, the live app stays as it is: '+'; '.join(bad))
 # 5. the website
 O='out'; shutil.rmtree(O,ignore_errors=True); shutil.copytree('app',O)
-for f in('monsters.json','skills.json','leaders.json','awk_names.json','jp.json','version.json','prints.json'): shutil.copy(f'{W}/site/{f}',O)
+for f in('monsters.json','skills.json','leaders.json','awk_names.json','jp.json','version.json','prints.json','added.json'): shutil.copy(f'{W}/site/{f}',O)
 from webapp import wrap; wrap(O)
 top=max(ids)
-json.dump(dict(source=key,data=date,monsters=n,newest=top,checked=str(datetime.date.today())),open('state.json','w'),indent=1)
+json.dump(dict(source=key,data=date,monsters=n,newest=top,checked=str(datetime.date.today()),added=new),open('state.json','w'),indent=1)
 shutil.rmtree(W,ignore_errors=True); flag('changed','true'); flag('summary',f'{n} monsters, newest No. {top}, data from {date}, {len(fresh)} icon sheets updated')

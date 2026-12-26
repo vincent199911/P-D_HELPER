@@ -1,0 +1,49 @@
+name: Update P&D Dex
+on:
+  schedule:
+    - cron: '23 4,10 * * *'   # 12:23 and 18:23 in Hong Kong
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: PD-Dex
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the build tools
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q -r tools/requirements.txt
+      - name: Look for new monsters and build
+        id: build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FORCE: ${{ github.event_name != 'schedule' && '--force' || '' }}
+        run: /tmp/v/bin/python tools/update.py $FORCE
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.build.outputs.changed == 'true'
+        with:
+          path: PD-Dex/out
+      - name: Put it online
+        id: deploy
+        if: steps.build.outputs.changed == 'true'
+        uses: actions/deploy-pages@v5
+      - name: Remember what was built
+        run: |
+          echo "${{ steps.build.outputs.summary || 'Nothing new today.' }}" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || (git commit -qm "Monster data: ${{ steps.build.outputs.summary || 'checked' }}" && git pull -q --rebase && git push -q)

@@ -1,0 +1,8 @@
+How to refresh the monster data
+1. git clone --depth 1 https://github.com/Mapaler/PADDashFormation.git
+2. Into one work folder copy tools/* (drop the final .txt from the .py.txt files, and name translations.txt tr.txt), plus from the clone: monsters-info/mon_ja.json as ja.json, mon_en.json as en.json, skill_ja.json as sja.json, skill_en.json as sen.json, and script-json_data.js as jd.js. Create a folder named site there.
+3. pip install pykakasi; python3 names.py; python3 names2.py; python3 -I build.py "D Month YYYY" (the date of the last commit to mon_ja.json)
+4. build.py must print an empty {} for unknown skill types. If it does not, add the new type to skill.py.
+5. Publish site/monsters.json, skills.json, leaders.json, awk_names.json, jp.json and version.json over the old ones. New awakenings also need a line in meta.js.
+6. python3 standalone.py makes the computer version (run it in the folder that holds site/, with all page files present). Send it to the owner.
+7. For icon recognition of new monsters: put the images/cards_ja folder of the clone and the current site/prints.json in place, then python3 prints.py <that folder> and publish site/prints.json.

@@ -1,0 +1,7 @@
+"""One file that opens straight from the computer, with icons linked from the web."""
+import re
+h=open('site/index.html').read()
+d=''.join(f'<script type="application/json" id="{f}">'+open('site/'+f).read().replace('<','\\u003c')+'</script>\n' for f in('monsters.json','skills.json','leaders.json','awk_names.json','version.json','jp.json','prints.json'))
+h=h.replace('<script src="meta.js">',d+'<script>window.PD_LINKED=true</script>\n<script src="meta.js">')
+h=re.sub(r'<script src="(\w+\.js)"></script>',lambda m:'<script>'+open('site/'+m[1]).read().replace('</script','<\\/script')+'</script>',h)
+open('P-and-D Dex.html','w').write(h)

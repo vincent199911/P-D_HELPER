@@ -61,7 +61,7 @@ for c in GOOD:
         if r['l']: ls[l]=[l,mergeL(r['l']),r['c']]
     tags=[t for t in c.get('otTags',[]) if t.isascii() and len(t)>1]
     fl=(1 if c['canAssist'] else 0)|(2 if 49 in c['awakenings'] else 0)|(4 if c['is8Latent'] else 0)|(8 if i in UN else 0)|(16 if c['isUltEvo'] else 0)
-    mons.append([i,name(i),c['name'],fl,c['attrs'],c['types'],c['rarity'],c['maxLevel'],c['hp']['max'],c['atk']['max'],c['rcv']['max'],c['limitBreakIncr'],c['awakenings'],c['superAwakenings'],c.get('syncAwakening') or 0,a if a in sk else 0,l if l in ls else 0,c['collabId'],c['gachaGroupsFlag'],c['evoRootId'],' '.join(dict.fromkeys(tags)),c.get('henshinFrom') or []])
+    mons.append([i,name(i),c['name'],fl,c['attrs'],c['types'],c['rarity'],c['maxLevel'],c['hp']['max'],c['atk']['max'],c['rcv']['max'],c['limitBreakIncr'],c['awakenings'],c['superAwakenings'],c.get('syncAwakening') or 0,a if a in sk else 0,l if l in ls else 0,c['collabId'],c['gachaGroupsFlag'],c['evoRootId'],' '.join(dict.fromkeys(tags)),c.get('henshinFrom') or [],[c['evoBaseId'],1 if c.get('isUltEvo') else 0,*[x for x in c['evoMaterials'] if x]] if c['evoBaseId'] and c['evoBaseId']!=i else 0])
 def dump(f,rows): open('site/'+f,'w').write('[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in rows)+'\n]\n')
 dump('monsters.json',mons[::-1]); dump('skills.json',sk.values()); dump('leaders.json',ls.values())
 dump('awk_names.json',[{str(k):v for k,v in A.items() if k}])

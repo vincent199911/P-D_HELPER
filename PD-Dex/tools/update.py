@@ -60,7 +60,7 @@ if n<max(14550,old.get('monsters',0)-30): bad.append(f'only {n} monsters')
 if ids!=sorted(set(ids)): bad.append('a monster appears twice')
 if P<.985*n: bad.append(f'only {P} icon fingerprints')
 if len(S)<9000 or len(J)<15000: bad.append('skills are missing')
-if any(len(m)!=22 or not m[1] or not m[2] for m in mons): bad.append('a monster has no name')
+if any(len(m)!=23 or not m[1] or not m[2] for m in mons): bad.append('a monster has no name')
 if not any('damage' in l for l in S.get(next((m[15] for m in mons if m[0]==13234),0),[0]*4+[[]])[3] or []) : bad.append('a known skill reads wrongly')
 if bad: sys.exit('Stopped, the live app stays as it is: '+'; '.join(bad))
 # 5. the website
